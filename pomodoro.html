@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>網頁版番茄鐘計時器</title>
+    <style>
+        /* 1. 網頁背景設為淺黃色 (預設) */
+        body {
+            background-color: #FFFACD; /* 淺黃色: Lemon Chiffon */
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            min-height: 100vh;
+            margin: 0;
+            font-family: Arial, sans-serif;
+            transition: background-color 0.5s ease; /* 為背景顏色變化增加平滑過渡 */
+        }
+
+        /* 2. 番茄鐘表面設為橘紅色, 8. 番茄鐘大小為500px*500px */
+        .pomodoro-container {
+            width: 500px;
+            height: 500px;
+            background-color: #FF6347; /* 橘紅色: Tomato */
+            border-radius: 50%;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
+            padding: 20px;
+        }
+
+        /* 4. 倒數計時開始時，番茄鐘正面可顯示剩餘時間 */
+        #timer-display {
+            font-size: 8em; /* 讓時間顯示夠大 */
+            color: white;
+            margin-bottom: 20px;
+            font-weight: normal;
+            transition: font-weight 0.2s; /* 為加粗增加平滑過渡 */
+        }
+
+        /* 5. 計時截止前3分鐘時，時間數字會閃爍且加粗 */
+        .warning-text {
+            font-weight: bold !important;
+            animation: blinker 1s linear infinite;
+        }
+
+        /* 閃爍動畫 */
+        @keyframes blinker {
+            50% { opacity: 0.3; }
+        }
+
+        /* 7. 控制按鈕的樣式 */
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-top: 30px;
+        }
+
+        .controls button {
+            padding: 10px 20px;
+            font-size: 1.2em;
+            cursor: pointer;
+            border: none;
+            border-radius: 5px;
+            background-color: #383838; /* 深色按鈕 */
+            color: white;
+            transition: background-color 0.3s;
+        }
+
+        .controls button:hover {
+            background-color: #555555;
+        }
+
+        /* 6. 計時截止時網頁背景設為淺黃色與深咖啡交互顯示 */
+        .alert-bg {
+            animation: background-flash 0.5s linear infinite alternate;
+        }
+
+        @keyframes background-flash {
+            from { background-color: #FFFACD; } /* 淺黃色 */
+            to { background-color: #654321; } /* 深咖啡色: Dark Coffee Brown */
+        }
+    </style>
+</head>
+<body>
+
+    <div class="pomodoro-container">
+        <div id="timer-display">25:00</div>
+
+        <div class="controls">
+            <button id="start-button">開始</button>
+            <button id="set-button">設定</button>
+            <button id="clear-button">清除</button>
+        </div>
+    </div>
+
+    <script>
+        // DOM 元素
+        const timerDisplay = document.getElementById('timer-display');
+        const startButton = document.getElementById('start-button');
+        const setButton = document.getElementById('set-button');
+        const clearButton = document.getElementById('clear-button');
+        const body = document.body;
+
+        // 狀態變數
+        let timerInterval = null; // 儲存計時器 ID
+        let totalSeconds = 1500; // 預設 25 分鐘 (25 * 60)
+        let isRunning = false;
+        const initialTime = 1500; // 儲存最初的設定時間，用於重置
+
+        // --- 顯示相關函數 ---
+
+        // 將總秒數轉換為 M:SS 格式並更新顯示
+        function updateDisplay() {
+            const minutes = Math.floor(totalSeconds / 60);
+            const seconds = totalSeconds % 60;
+            const timeString = `${minutes.toString().padStart(2, '0')}:${seconds.toString().padStart(2, '0')}`;
+            timerDisplay.textContent = timeString;
+
+            // 5. 計時截止前3分鐘 (180秒) 時，時間數字會閃爍且加粗
+            if (totalSeconds > 0 && totalSeconds <= 180) {
+                timerDisplay.classList.add('warning-text');
+            } else {
+                timerDisplay.classList.remove('warning-text');
+            }
+        }
+
+        // --- 計時器邏輯函數 ---
+
+        function startTimer() {
+            if (isRunning) return; // 避免重複啟動
+
+            isRunning = true;
+            startButton.textContent = '暫停';
+
+            timerInterval = setInterval(() => {
+                if (totalSeconds > 0) {
+                    totalSeconds--;
+                    updateDisplay();
+                } else {
+                    // 計時結束
+                    clearInterval(timerInterval);
+                    isRunning = false;
+                    startButton.textContent = '開始';
+                    
+                    // 6. 計時截止時網頁背景設為淺黃色與深咖啡交互顯示
+                    body.classList.add('alert-bg'); 
+                    // 可以在此處加入聲音提示
+                }
+            }, 1000); // 每秒執行一次
+        }
+
+        function pauseTimer() {
+            if (!isRunning) return;
+
+            clearInterval(timerInterval);
+            isRunning = false;
+            startButton.textContent = '繼續';
+        }
+        
+        // 7. 清除按鈕
+        function clearTimer() {
+            clearInterval(timerInterval);
+            isRunning = false;
+            startButton.textContent = '開始';
+            totalSeconds = initialTime; // 重置為設定的時間
+            updateDisplay();
+            body.classList.remove('alert-bg'); // 停止閃爍背景
+            timerDisplay.classList.remove('warning-text'); // 停止閃爍文字
+        }
+
+
+        // --- 按鈕事件監聽 ---
+
+        // 開始/暫停按鈕
+        startButton.addEventListener('click', () => {
+            if (isRunning) {
+                pauseTimer();
+            } else {
+                startTimer();
+                // 如果是從計時結束狀態重新開始，移除閃爍背景
+                body.classList.remove('alert-bg');
+            }
+        });
+
+        // 清除按鈕
+        clearButton.addEventListener('click', clearTimer);
+
+        // 7. 設定按鈕 (可調整計時長度設定值)
+        setButton.addEventListener('click', () => {
+            pauseTimer(); // 設定前先暫停計時器
+
+            // 3. 可設定計時長度，最長99分鐘59秒 (最多 5999 秒)
+            let newMinutes = prompt("請輸入新的計時分鐘數 (0-99):", Math.floor(totalSeconds / 60));
+            
+            // 檢查輸入
+            if (newMinutes === null || isNaN(newMinutes)) return;
+
+            newMinutes = parseInt(newMinutes);
+            
+            // 驗證分鐘數在 0 到 99 之間
+            if (newMinutes >= 0 && newMinutes <= 99) {
+                let newSeconds = prompt("請輸入新的計時秒數 (0-59):", totalSeconds % 60);
+
+                if (newSeconds === null || isNaN(newSeconds)) return;
+                newSeconds = parseInt(newSeconds);
+                
+                // 驗證秒數在 0 到 59 之間
+                if (newSeconds >= 0 && newSeconds <= 59) {
+                    // 更新總秒數和初始設定
+                    totalSeconds = (newMinutes * 60) + newSeconds;
+                    initialTime = totalSeconds; 
+                    updateDisplay();
+                    body.classList.remove('alert-bg'); // 確保設定後背景停止閃爍
+                } else {
+                    alert("秒數必須在 0 到 59 之間。");
+                }
+            } else {
+                alert("分鐘數必須在 0 到 99 之間。");
+            }
+        });
+
+        // 初始化顯示
+        updateDisplay(); 
+    </script>
+
+</body>
+</html>
